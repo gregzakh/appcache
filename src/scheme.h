@@ -1,0 +1,72 @@
+#ifndef SCHEME_H
+#define SCHEME_H
+
+#ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+#endif
+
+#ifndef UNICODE
+    #define UNICODE
+#endif
+
+#include <stdio.h>
+#include <stdint.h>
+#include <windows.h>
+
+#pragma comment (lib, "advapi32")
+
+#define EOL "\r\n"
+#define len(x) (sizeof(x) / sizeof((x)[0]))
+#define PRINTLN(stream, eol, fmt, ...) do { \
+    fprintf(stream, fmt, ##__VA_ARGS__);    \
+    fprintf(stream, eol ? EOL : "");        \
+} while(0)
+#define add(fmt, ...) PRINTLN(stdout, 0, fmt, ##__VA_ARGS__)
+#define err(fmt, ...) PRINTLN(stderr, 1, "\033[1;91m" fmt "\033[0m", ##__VA_ARGS__)
+#define log(fmt, ...) PRINTLN(stdout, 1, fmt, ##__VA_ARGS__)
+
+#pragma pack(push, 1)
+typedef struct _SHIM_ENTRY_HEAD {
+    uint8_t  Magic[4];
+    uint32_t PayloadCrc;
+    uint32_t EntrySize;
+    uint16_t PathLength;
+    wchar_t  Path[];
+} SHIM_ENTRY_HEAD, *PSHIM_ENTRY_HEAD;
+
+typedef struct _SHIM_ENTRY_TAIL {
+    FILETIME LastWriteTime;
+    uint32_t DataSize;
+    uint8_t  Data[];
+} SHIM_ENTRY_TAIL, *PSHIM_ENTRY_TAIL;
+#pragma pack(pop)
+
+// first three fields of head
+#define PRECEDING_IN_BYTES 12
+
+typedef struct _WSTR_VIEW {
+    const wchar_t *ptr;
+    int32_t        len;
+} WSTR_VIEW;
+
+typedef union _PKG_VERSION {
+    uint64_t Raw;
+    struct {
+        uint16_t Revision;
+        uint16_t Build;
+        uint16_t Minor;
+        uint16_t Major;
+    } Parts;
+} PKG_VERSION;
+
+typedef struct _APPX_ENTRY {
+    uint32_t    Flags;
+    PKG_VERSION PkgVersion;
+    PKG_VERSION OsVersion;
+    uint16_t    Arch;
+    WSTR_VIEW   Name;
+    WSTR_VIEW   PublisherId;
+    WSTR_VIEW   Extra;
+} APPX_ENTRY, *PAPPX_ENTRY;
+
+#endif
