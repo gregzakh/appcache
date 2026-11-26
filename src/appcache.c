@@ -78,7 +78,7 @@ int32_t wmain(void) {
 
         APPX_ENTRY appx;
         if (parse_appx_inline(seh->Path, seh->PathLength, &appx)) {
-            add("[%3u] \033[1;93m[AppX]\033[0m %s | \033[1;97mFlags: 0x%008X | Arch: %s (0x%04X) |"
+            add("[%4u] \033[1;93m[AppX]\033[0m %s | \033[1;97mFlags: 0x%008X | Arch: %s (0x%04X) |"
                 " Name: %.*ws | Pub: %.*ws | Ver: %u.%u.%u.%u | Sys: %u.%u.%u.%u\033[0m",
                 idx, tm, appx.Flags, arch_to_str(appx.Arch), appx.Arch,
                 appx.Name.len, appx.Name.ptr,
@@ -93,7 +93,7 @@ int32_t wmain(void) {
             add(EOL);
         } else {
             uint32_t char_count = (int32_t)(seh->PathLength / sizeof(wchar_t));
-            log("[%3u] \033[1;96m[File]\033[1;97m %s | %.*ws\033[0m", idx, tm, char_count, seh->Path);
+            log("[%4u] \033[1;96m[File]\033[1;97m %s | %.*ws\033[0m", idx, tm, char_count, seh->Path);
         }
 
         idx++;
