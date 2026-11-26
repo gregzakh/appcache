@@ -57,7 +57,7 @@ int32_t wmain(void) {
     log("[*] Header offset: 0x%X (%u bytes), Total buffer: %u bytes\n", ofs, ofs, size);
 
     char tm[24];
-    uint32_t idx = 0;
+    uint32_t idx = 1;
 
     while (ofs + sizeof(SHIM_ENTRY_HEAD) <= size) {
         PSHIM_ENTRY_HEAD seh = (PSHIM_ENTRY_HEAD)&buf[ofs];
