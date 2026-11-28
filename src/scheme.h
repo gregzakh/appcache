@@ -31,13 +31,13 @@ typedef struct _SHIM_ENTRY_HEAD {
     uint32_t PayloadCrc;
     uint32_t EntrySize;
     uint16_t PathLength;
-    wchar_t  Path[];
+    _Field_size_bytes_(PathLength / sizeof(wchar_t)) wchar_t Path[];
 } SHIM_ENTRY_HEAD, *PSHIM_ENTRY_HEAD;
 
 typedef struct _SHIM_ENTRY_TAIL {
     FILETIME LastWriteTime;
     uint32_t DataSize;
-    uint8_t  Data[];
+    _Field_size_bytes_(DataSize) uint8_t Data[];
 } SHIM_ENTRY_TAIL, *PSHIM_ENTRY_TAIL;
 #pragma pack(pop)
 
