@@ -19,6 +19,9 @@
 
 #pragma comment (lib, "advapi32")
 
+static const wchar_t * const AppCompatCache =
+    L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCompatCache";
+
 #define EOL "\r\n"
 #define len(x) (sizeof(x) / sizeof((x)[0]))
 #define PRINTLN(stream, eol, fmt, ...) do { \

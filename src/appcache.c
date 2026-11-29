@@ -27,9 +27,8 @@ int32_t wmain(void) {
     HKEY hndl = NULL;
     uint8_t *buf = NULL;
     DWORD ecode = ERROR_SUCCESS, type = 0, size = 0;
-    const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCompatCache";
 
-    _Check_status_(RegOpenKeyEx(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE, &hndl));
+    _Check_status_(RegOpenKeyEx(HKEY_LOCAL_MACHINE, AppCompatCache, 0, KEY_QUERY_VALUE, &hndl));
     _Check_status_(RegQueryValueEx(hndl, L"AppCompatCache", NULL, &type, NULL, &size));
 
     if (type != REG_BINARY || size < 4) {
