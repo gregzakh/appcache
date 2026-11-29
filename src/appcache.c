@@ -7,18 +7,6 @@
 static uint64_t    parse_hex_view(const wchar_t *ptr, int32_t count);
 static bool        parse_appx_inline(const wchar_t *path, uint16_t path_bytes, PAPPX_ENTRY out);
 static const char *arch_to_str(uint16_t arch);
-static char       *ft_to_tm(FILETIME ft, char *buf, size_t buf_len);
-
-static void enable_ansi_escape(void) {
-    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
-    if (out == INVALID_HANDLE_VALUE) return;
-
-    DWORD mode = 0;
-    if (!GetConsoleMode(out, &mode)) return;
-
-    mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-    SetConsoleMode(out, mode);
-}
 
 int32_t wmain(void) {
     _wsetlocale(LC_CTYPE, L"");
@@ -33,12 +21,14 @@ int32_t wmain(void) {
 
     if (type != REG_BINARY || size < 4) {
         ecode = ERROR_DATATYPE_MISMATCH;
+        get_last_error(ecode);
         goto cleanup;
     }
 
     buf = (uint8_t *)malloc(size);
     if (!buf) {
         ecode = ERROR_OUTOFMEMORY;
+        get_last_error(ecode);
         goto cleanup;
     }
 
@@ -168,24 +158,4 @@ static const char *arch_to_str(uint16_t arch) {
         case 0xaa64: return "ARM64";
         default:     return "n/a";
     }
-}
-
-static char *ft_to_tm(FILETIME ft, char *buf, size_t buf_len) {
-    SYSTEMTIME st;
-    if (buf_len < 20) return buf;
-
-    if (ft.dwLowDateTime == 0 && ft.dwHighDateTime == 0) {
-        sprintf_s(buf, buf_len, "0000-00-00 00:00:00");
-        return buf;
-    }
-
-    if (!FileTimeToSystemTime(&ft, &st) ||
-        !SystemTimeToTzSpecificLocalTime(NULL, &st, &st))
-        sprintf_s(buf, buf_len, "Invalid FILETIME");
-    else
-        sprintf_s(buf, buf_len, "%04d-%02d-%02d %02d:%02d:%02d",
-            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond
-        );
-
-    return buf;
 }
