@@ -9,6 +9,10 @@
     #define UNICODE
 #endif
 
+#ifndef _UNICODE
+    #define _UNICODE
+#endif
+
 #include <stdio.h>
 #include <stdint.h>
 #include <windows.h>
@@ -68,5 +72,37 @@ typedef struct _APPX_ENTRY {
     WSTR_VIEW   PublisherId;
     WSTR_VIEW   Extra;
 } APPX_ENTRY, *PAPPX_ENTRY;
+
+void get_last_error(DWORD ecode) {
+    LPWSTR msg = NULL;
+    DWORD size = FormatMessage(
+        FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS |
+        FORMAT_MESSAGE_ALLOCATE_BUFFER, NULL, ecode, GetUserDefaultLangID(),
+        (LPWSTR)&msg, 0, NULL
+    );
+
+    if (size) {
+        err("%.*ws", (int32_t)(size - sizeof(wchar_t)), msg);
+        if (LocalFree(msg) != NULL)
+            err("[!] LocalFree fatal error.");
+        
+        return;
+    }
+
+    err("[!] Unknown error: %u", ecode);
+}
+
+#define CHECK(status, action) do { \
+    DWORD _err_ = (status);        \
+    if (_err_ != ERROR_SUCCESS) {  \
+        get_last_error(_err_);     \
+        if (action) {              \
+            ecode = _err_;         \
+            goto cleanup;          \
+        }                          \
+    }                              \
+} while(0)
+#define _Check_status_(status) CHECK(status, 1)
+#define _Ok_(status) CHECK(status, 0)
 
 #endif

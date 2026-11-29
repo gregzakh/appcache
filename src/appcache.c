@@ -4,13 +4,12 @@
 #include <locale.h>
 #include "scheme.h"
 
-static void        get_last_error(DWORD ecode);
 static uint64_t    parse_hex_view(const wchar_t *ptr, int32_t count);
 static bool        parse_appx_inline(const wchar_t *path, uint16_t path_bytes, PAPPX_ENTRY out);
 static const char *arch_to_str(uint16_t arch);
 static char       *ft_to_tm(FILETIME ft, char *buf, size_t buf_len);
 
-static void enbale_ansi_escape(void) {
+static void enable_ansi_escape(void) {
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     if (out == INVALID_HANDLE_VALUE) return;
 
@@ -23,35 +22,28 @@ static void enbale_ansi_escape(void) {
 
 int32_t wmain(void) {
     _wsetlocale(LC_CTYPE, L"");
-    enbale_ansi_escape();
+    enable_ansi_escape();
 
     HKEY hndl = NULL;
     uint8_t *buf = NULL;
-    DWORD type = 0, size = 0;
+    DWORD ecode = ERROR_SUCCESS, type = 0, size = 0;
     const wchar_t *key = L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCompatCache";
 
-    LSTATUS status = RegOpenKeyEx(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE, &hndl);
-    if (status != ERROR_SUCCESS) {
-        get_last_error(status);
-        return status;
-    }
-
-    status = RegQueryValueEx(hndl, L"AppCompatCache", NULL, &type, NULL, &size);
-    if (status != ERROR_SUCCESS) goto cleanup;
+    _Check_status_(RegOpenKeyEx(HKEY_LOCAL_MACHINE, key, 0, KEY_QUERY_VALUE, &hndl));
+    _Check_status_(RegQueryValueEx(hndl, L"AppCompatCache", NULL, &type, NULL, &size));
 
     if (type != REG_BINARY || size < 4) {
-        status = ERROR_DATATYPE_MISMATCH;
+        ecode = ERROR_DATATYPE_MISMATCH;
         goto cleanup;
     }
 
     buf = (uint8_t *)malloc(size);
     if (!buf) {
-        status = ERROR_OUTOFMEMORY;
+        ecode = ERROR_OUTOFMEMORY;
         goto cleanup;
     }
 
-    status = RegQueryValueEx(hndl, L"AppCompatCache", NULL, NULL, buf, &size);
-    if (status != ERROR_SUCCESS) goto cleanup;
+    _Check_status_(RegQueryValueEx(hndl, L"AppCompatCache", NULL, NULL, buf, &size));
 
     uint32_t ofs = *(uint32_t *)buf;
     log("[*] Header offset: 0x%X (%u bytes), Total buffer: %u bytes\n", ofs, ofs, size);
@@ -104,33 +96,9 @@ int32_t wmain(void) {
 
 cleanup:
     if (buf) free(buf);
-    if (status != ERROR_SUCCESS) get_last_error(status);
-    if (hndl) {
-        status = RegCloseKey(hndl);
-        if (status != ERROR_SUCCESS)
-            get_last_error(status);
-    }
+    if (hndl) _Ok_(RegCloseKey(hndl));
 
-    return status;
-}
-
-static void get_last_error(DWORD ecode) {
-    LPWSTR msg = NULL;
-    DWORD size = FormatMessage(
-        FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS |
-        FORMAT_MESSAGE_ALLOCATE_BUFFER, NULL, ecode, GetUserDefaultLangID(),
-        (LPWSTR)&msg, 0, NULL
-    );
-
-    if (size) {
-        err("%.*ws", (int32_t)(size - sizeof(wchar_t)), msg);
-        if (LocalFree(msg) != NULL)
-            err("[!] LocalFree fatal error.");
-        
-        return;
-    }
-
-    err("[!] Unknown error has been occured.");
+    return ecode;
 }
 
 static uint64_t parse_hex_view(const wchar_t *ptr, int32_t count) {
