@@ -22,6 +22,13 @@
 static const wchar_t * const AppCompatCache =
     L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\AppCompatCache";
 
+static const wchar_t * const AppCompatFlags =
+    L"Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Store";
+
+#define SEPARATOR "------------------------------------------------------------"
+#define X   " "
+#define X3  "   "
+#define X6  "      "
 #define EOL "\r\n"
 #define len(x) (sizeof(x) / sizeof((x)[0]))
 #define PRINTLN(stream, eol, fmt, ...) do { \
@@ -46,10 +53,25 @@ typedef struct _SHIM_ENTRY_TAIL {
     uint32_t DataSize;
     _Field_size_bytes_(DataSize) uint8_t Data[];
 } SHIM_ENTRY_TAIL, *PSHIM_ENTRY_TAIL;
+
+typedef struct _PCA_STORE_ENTRY {
+    uint8_t  Magic[4];
+    uint32_t Version;
+    uint32_t Flags;
+    uint32_t AppTypeFlags;
+    uint32_t HeaderSize;
+    uint32_t FileSize;
+    uint64_t ShimFlags;
+    uint8_t  Reserved[12];
+    FILETIME LastWriteTime;
+    // other data
+} PCA_STORE_ENTRY, *PPCA_STORE_ENTRY;
 #pragma pack(pop)
 
 // first three fields of head
 #define PRECEDING_IN_BYTES 12
+// PCA data offset
+#define PCA_DATA_OFFSET 52
 
 typedef struct _WSTR_VIEW {
     const wchar_t *ptr;
